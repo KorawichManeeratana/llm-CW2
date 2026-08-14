@@ -4,6 +4,8 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from openai import AsyncOpenAI
+from dotenv import load_dotenv
+load_dotenv()
 
 client = AsyncOpenAI(
     api_key=os.environ["OPENAI_API_KEY"],        # จาก Render env vars
