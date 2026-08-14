@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Chat</title></head>
+<body style="font-family:system-ui;max-width:640px;margin:40px auto">
+  <h1>Chat</h1>
+  <input id="prompt" style="width:75%" placeholder="Ask something...">
+  <button id="send">Send</button>
+  <p id="reply" style="white-space:pre-wrap"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+
+$("send").onclick = async () => {
+  const messages = [{ role: "user", content: $("prompt").value }];
+  $("reply").textContent = "";
+
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+  if (!res.ok) { $("reply").textContent = "Error: " + res.status; return; }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    const frames = buf.split("\n\n");
+    buf = frames.pop();                       // เก็บ frame ที่ยังไม่ครบ
+    for (const f of frames) {
+      if (!f.startsWith("data: ")) continue;
+      const payload = f.slice(6);
+      if (payload === "[DONE]") return;
+      const msg = JSON.parse(payload);
+      if (msg.error) { $("reply").textContent += `\n[error: ${msg.error}]`; return; }
+      $("reply").textContent += msg.token;
+    }
+  }
+};
+</script>
+</body>
+</html>
